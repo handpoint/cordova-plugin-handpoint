@@ -31,7 +31,7 @@
   "homepage": "https://github.com/handpoint/cordova-plugin-handpoint#readme",
   "scripts": {
     "test": "node --test 'test/**/*.test.js'",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=100 'test/**/*.test.js'"
+    "test:coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'test/**/*.test.js'"
   },
   "devDependencies": {
     "command-line-args": "^5.0.2",

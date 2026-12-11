@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   android-tests:
@@ -15,6 +16,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # SonarCloud needs the full history to find the new code of a pull request.
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -47,11 +51,31 @@ jobs:
           path: android-tests/build/reports/coverage/test/debug
           if-no-files-found: warn
 
-      - name: Check the line coverage
+      # Node 22 expands the glob in the test script. The tests have no dependency, so there is no install step.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Create the JavaScript coverage report
+        run: npm run test:coverage
+
+      - name: Check the SonarCloud login
         env:
-          # The value that phase 6 of APP-107 measured (63.2%), rounded down. Raise it when the coverage goes up.
-          MIN_LINE_COVERAGE: "63"
-        run: python3 .github/scripts/check-line-coverage.py android-tests/build/reports/coverage/test/debug/report.xml "$MIN_LINE_COVERAGE"
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::The repository secret SONAR_TOKEN is missing."
+            exit 1
+          fi
+
+      # The SonarCloud quality gate decides on the coverage of the new code, as in hipos-api and hipos-app.
+      - name: SonarCloud scan
+        uses: handpoint/handpoint-gha/libs/tests/sonarcloud_scan@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          sonar_token: ${{ secrets.SONAR_TOKEN }}
+          sonar_args: >
+            -Dsonar.scanner.skipNodeProvisioning=true
 
   javascript-tests:
     name: javascript-tests
@@ -65,5 +89,5 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run the JavaScript tests and check the coverage
-        run: npm run test:coverage
+      - name: Run the JavaScript tests
+        run: npm test
