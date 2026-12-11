@@ -31,10 +31,39 @@ jobs:
             exit 1
           fi
 
-      - name: Run the plugin unit tests
+      - name: Run the plugin unit tests and measure the coverage
         working-directory: android-tests
         env:
           # Gradle reads these as the Gradle properties MAVEN_USER and MAVEN_PASSWORD.
           ORG_GRADLE_PROJECT_MAVEN_USER: ${{ secrets.MAVEN_USER }}
           ORG_GRADLE_PROJECT_MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
-        run: ./gradlew --console=plain testDebugUnitTest
+        run: ./gradlew --console=plain testDebugUnitTest createDebugUnitTestCoverageReport
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-coverage-report
+          path: android-tests/build/reports/coverage/test/debug
+          if-no-files-found: warn
+
+      - name: Check the line coverage
+        env:
+          # The value that phase 6 of APP-107 measured (63.2%), rounded down. Raise it when the coverage goes up.
+          MIN_LINE_COVERAGE: "63"
+        run: python3 .github/scripts/check-line-coverage.py android-tests/build/reports/coverage/test/debug/report.xml "$MIN_LINE_COVERAGE"
+
+  javascript-tests:
+    name: javascript-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 22 expands the glob in the test script. The tests have no dependency, so there is no install step.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run the JavaScript tests and check the coverage
+        run: npm run test:coverage
