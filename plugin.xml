@@ -56,6 +56,14 @@
       target-dir="src/com/handpoint/cordova" />
     <source-file src="src/android/com/handpoint/cordova/json/SdkJson.java"
       target-dir="src/com/handpoint/cordova/json" />
+    <source-file src="src/android/com/handpoint/cordova/json/TransactionParams.java"
+      target-dir="src/com/handpoint/cordova/json" />
+    <source-file src="src/android/com/handpoint/cordova/json/SetupParams.java"
+      target-dir="src/com/handpoint/cordova/json" />
+    <source-file src="src/android/com/handpoint/cordova/json/DependantTransactionFactory.java"
+      target-dir="src/com/handpoint/cordova/json" />
+    <source-file src="src/android/com/handpoint/cordova/json/TokenizedResumePlanner.java"
+      target-dir="src/com/handpoint/cordova/json" />
     <source-file src="src/android/com/handpoint/cordova/SDKEvent.java"
       target-dir="src/com/handpoint/cordova" />
     <source-file src="src/android/com/handpoint/cordova/GsonPaymentScenarioAdapter.java"
