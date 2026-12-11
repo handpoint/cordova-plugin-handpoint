@@ -30,11 +30,11 @@
   },
   "homepage": "https://github.com/handpoint/cordova-plugin-handpoint#readme",
   "scripts": {
-    "test": "jasmine-node --color spec"
+    "test": "node --test 'test/**/*.test.js'",
+    "test:coverage": "node --test --experimental-test-coverage 'test/**/*.test.js'"
   },
   "devDependencies": {
     "command-line-args": "^5.0.2",
-    "jasmine-node": "1.14.5",
     "nodegit": "^0.22.0",
     "pluginpub": "^0.0.6",
     "semver-sort": "0.0.4"
