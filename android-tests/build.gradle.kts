@@ -73,4 +73,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // The real org.json, because the one in android.jar returns default values under isReturnDefaultValues.
     testImplementation("org.json:json:20231013")
+    // A fake of the SDK interface Hapi, which has too many methods for a hand-written fake.
+    testImplementation("org.mockito:mockito-core:5.25.0")
 }
