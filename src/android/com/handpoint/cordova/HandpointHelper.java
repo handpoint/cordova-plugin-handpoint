@@ -47,7 +47,6 @@ import com.handpoint.api.shared.CustomDataCallback;
 import com.handpoint.api.shared.dependantoperations.ResumeDependantOperation;
 
 
-import com.google.gson.Gson;
 import com.handpoint.cordova.json.DependantTransactionFactory;
 import com.handpoint.cordova.json.SdkJson;
 import com.handpoint.cordova.json.SetupParams;
@@ -72,8 +71,6 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
     Events.TransactionNotStarted {
 
   private static final String TAG = HandpointHelper.class.getSimpleName();
-  // Only for the CardBrands list. Options are read with SdkJson, which uses the SDK JSON format.
-  private static final Gson GSON = new Gson();
   private final String SET_KIOSK_MODE_COMMAND = "setKioskMode";
   private final String SET_LOCALE_COMMAND = "setLocale";
   private final String SET_PASSWORD_PROTECTION_COMMAND = "setPasswordProtection";
@@ -724,18 +721,11 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   @Override
   public void endOfTransaction(TransactionResult transactionResult, Device device) {
     this.logger.info("***[APP] -> [perf-event] EndOfTransaction Serialization start");
-    SDKEvent event = new SDKEvent("endOfTransaction");
     // print transaction result before serializing it
     if (transactionResult != null) {
       Logger.getLogger("App-Detailed-Logger")
           .warning("***[APP] -> endOfTransaction received: " + transactionResult.toJSON());
-      event.put("transactionResult", transactionResult);
-      event.put("device", device);
-      PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-      result.setKeepCallback(true);
-      if (this.callbackContext != null) {
-        this.callbackContext.sendPluginResult(result);
-      }
+      this.send(EventFactory.endOfTransaction(transactionResult, device));
       this.logger.info("***[APP] -> [perf-event] EndOfTransaction Serialization end");
     } else {
       Logger.getLogger("App-Detailed-Logger").warning("***[APP] -> endOfTransaction received: null");
@@ -744,25 +734,12 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
 
   @Override
   public void deviceDiscoveryFinished(List<Device> devices) {
-    SDKEvent event = new SDKEvent("deviceDiscoveryFinished");
-    event.put("devices", devices);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.deviceDiscoveryFinished(devices));
   }
 
   @Override
   public void signatureRequired(SignatureRequest signatureRequest, Device device) {
-    SDKEvent event = new SDKEvent("signatureRequired");
-    event.put("merchantReceipt", signatureRequest.getMerchantReceipt());
-    event.put("device", device);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.signatureRequired(signatureRequest, device));
   }
 
   @Override
@@ -770,14 +747,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
     this.resumeTokenizedOperationCallback = callback; // save the callback to resume the operation (in
     // "resumeTokenizedSale" method)
     this.logger.info("***[APP] -> [perf-event] Card Tokenization Serialization start");
-    SDKEvent event = new SDKEvent("cardTokenized");
-    event.put("callback", callback);
-    event.put("cardTokenizationData", cardTokenizationData);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.cardTokenized(callback, cardTokenizationData));
     this.logger.info("***[APP] -> [perf-event] Card Tokenization Serialization end");
   }
 
@@ -785,16 +755,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void dependantRefundReceived(BigInteger amount, Currency currency, String originalTransactionId, ResumeDependantOperation resumeDependantOperation) {
     this.resumeDependantOperationCallback = resumeDependantOperation;
     this.logger.info("***[APP] -> Dependant Refund Serialization start");
-    SDKEvent event = new SDKEvent("dependantRefundReceived");
-    event.put("amount", amount.toString());
-    event.put("currency", currency);
-    event.put("originalTransactionId", originalTransactionId);
-    event.put("resumeDependantOperation", resumeDependantOperation);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.dependantRefundReceived(amount, currency, originalTransactionId, resumeDependantOperation));
     this.logger.info("***[APP] -> Dependant Refund Serialization end");
   }
 
@@ -802,15 +763,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void dependantReversalReceived(String originalTransactionId, ResumeDependantOperation resumeDependantOperation, boolean cardPresent) {
     this.resumeDependantOperationCallback = resumeDependantOperation;
     this.logger.info("***[APP] -> Dependant Reversal Serialization start");
-    SDKEvent event = new SDKEvent("dependantReversalReceived");
-    event.put("originalTransactionId", originalTransactionId);
-    event.put("resumeDependantOperation", resumeDependantOperation);
-    event.put("cardPresent", cardPresent);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.dependantReversalReceived(originalTransactionId, resumeDependantOperation, cardPresent));
     this.logger.info("***[APP] -> Dependant Reversal Serialization end");
   }
 
@@ -864,169 +817,76 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
    */
   @Override
   public void connectionStatusChanged(ConnectionStatus status, Device device) {
-    SDKEvent event = new SDKEvent("connectionStatusChanged");
-    event.put("status", status);
-    event.put("device", device);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.connectionStatusChanged(status, device));
   }
 
   @Override
   public void networkStatusChanged(NetworkStatus networkStatus, Device device) {
-    SDKEvent event = new SDKEvent("networkStatusChanged");
-    event.put("networkStatus", networkStatus);
-    event.put("device", device);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.networkStatusChanged(networkStatus, device));
   }
 
   @Override
   public void currentTransactionStatus(StatusInfo info, Device device) {
-    SDKEvent event = new SDKEvent("currentTransactionStatus");
-    event.put("info", info);
-    event.put("device", device);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.currentTransactionStatus(info, device));
   }
 
   @Override
   public void deviceLogsReady(String logs, Device device) {
-    SDKEvent event = new SDKEvent("deviceLogsReady");
-    event.put("logs", logs);
-    event.put("device", device);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.deviceLogsReady(logs, device));
   }
 
   @Override
   public void onMessageLogged(LogLevel level, String message) {
-    SDKEvent event = new SDKEvent("onMessageLogged");
-    event.put("level", level);
-    event.put("message", message);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.onMessageLogged(level, message));
   }
 
   @Override
   public void receiptIsReady(String guid, String merchantReceipt, String customerReceipt) {
-    SDKEvent event = new SDKEvent("receiptsReady");
-    event.put("merchantReceipt", merchantReceipt);
-    event.put("customerReceipt", customerReceipt);
-    event.put("guid", guid);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.receiptsReady(guid, merchantReceipt, customerReceipt));
   }
 
   @Override
   public void receiptsUploaded(String guid, String merchantReceiptUrl, String customerReceiptUrl) {
-    SDKEvent event = new SDKEvent("receiptsUploaded");
-    event.put("merchantReceiptUrl", merchantReceiptUrl);
-    event.put("customerReceiptUrl", customerReceiptUrl);
-    event.put("guid", guid);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.receiptsUploaded(guid, merchantReceiptUrl, customerReceiptUrl));
   }
 
   @Override
   public void transactionResultReady(TransactionResult transactionResult, Device device) {
-    SDKEvent event = new SDKEvent("transactionResultReady");
-    event.put("transactionResult", transactionResult);
-    event.put("device", device);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.transactionResultReady(transactionResult, device));
   }
 
   @Override
   public void transactionStarted(TransactionType type, BigInteger amount, Currency currency,
       String transactionReference) {
-    SDKEvent event = new SDKEvent("transactionStarted");
-    event.put("type", type.toString());
-    event.put("amount", amount.toString());
-    event.put("currency", currency.getAlpha());
-    event.put("transactionReference", transactionReference);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.transactionStarted(type, amount, currency, transactionReference));
   }
 
   @Override
   public void transactionNotStarted(TransactionNotStartedData data) {
-    SDKEvent event = new SDKEvent("transactionNotStarted");
-    event.put("transactionReference", data.getTransactionReference());
-    event.put("errorCode", data.getErrorCode());
-    event.put("errorDetail", data.getErrorDetail());
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.transactionNotStarted(data));
   }
 
   @Override
   public void authStatus(AuthenticationResponse authStatus) {
-    SDKEvent event = new SDKEvent("authStatus");
-    event.put("info", authStatus);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.authStatus(authStatus));
   }
 
   @Override
   public void showMessage(String message, boolean dismissible, int duration) {
-    SDKEvent event = new SDKEvent("showMessage");
-    event.put("message", message);
-    event.put("dismissible", Boolean.toString(dismissible));
-    event.put("duration", String.valueOf(duration));
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.showMessage(message, dismissible, duration));
   }
 
   @Override
   public void hideMessage(String message) {
-    SDKEvent event = new SDKEvent("hideMessage");
-    event.put("message", message);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.hideMessage(message));
   }
 
   public void hardwareStatusChanged(HardwareStatus status, ConnectionMethod hardware) {
-    SDKEvent event = new SDKEvent("hardwareStatusChanged");
-    event.put("status", status);
-    event.put("connectionMethod", hardware);
+    this.send(EventFactory.hardwareStatusChanged(status, hardware));
+  }
+
+  // Sends an event to the JavaScript side. The callback stays open for the next event.
+  private void send(SDKEvent event) {
     PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
     result.setKeepCallback(true);
     if (this.callbackContext != null) {
@@ -1040,34 +900,17 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
 
   @Override
   public void printError(PrintError printError) {
-    SDKEvent event = new SDKEvent("printError");
-    event.put("error", printError);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.printError(printError));
   }
 
   @Override
   public void printSuccess() {
-    SDKEvent event = new SDKEvent("printSuccess");
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.printSuccess());
   }
 
   @Override
   public void reportResult(TypeOfResult type, String report, DeviceStatus status, Device device) {
-    SDKEvent event = new SDKEvent("reportResult");
-    event.put("htmlReport", report);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.reportResult(report));
   }
 
   @Override
@@ -1105,53 +948,23 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   }
 
   public void cardLanguage(SupportedLocales locale) {
-    SDKEvent event = new SDKEvent("cardLanguage");
-    event.put("locale", locale);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.cardLanguage(locale));
   }
 
   public void onKeyPressed(String key) {
-    SDKEvent event = new SDKEvent("onKeyPressed");
-    event.put("key", key);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.onKeyPressed(key));
   }
 
   public void supportedCardBrands(List<? extends CardBrands> cardBrandsList) {
-    SDKEvent event = new SDKEvent("supportedCardBrands");
-    event.put("cardBrandsList", GSON.toJson(cardBrandsList));
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.supportedCardBrands(cardBrandsList));
   }
 
   public void readCard(CardBrands usedCard) {
-    SDKEvent event = new SDKEvent("readCard");
-    event.put("usedCard", usedCard);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.readCard(usedCard));
   }
 
   public void webViewUpdate(boolean success) {
-    SDKEvent event = new SDKEvent("webViewUpdated");
-    event.put("success", new Boolean(success).toString());
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.webViewUpdated(success));
   }
 
   public void setApn(CallbackContext callbackContext, JSONObject params) throws Throwable {
@@ -1372,13 +1185,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void enrich(TransactionResult transactionResult, CustomDataCallback customDataCallback) {
     this.resumeEnrichOperationCallback = customDataCallback; // save the callback to resume the enrich operation (in "resumeEnrichOperation" method)
     this.logger.info("***[APP] -> Received enrich transaction result event");
-    SDKEvent event = new SDKEvent("enrich");
-    event.put("transactionResult", transactionResult);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.enrich(transactionResult));
   }
 
   @Override
@@ -1392,15 +1199,8 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   }
 
   private void sendControlCommand(String commandName, Object payload) {
-    SDKEvent event = new SDKEvent("controlCommand");
     Logger.getLogger("App-Detailed-Logger").warning("***[APP] -> controlCommand received: " + commandName);
-    event.put("command", commandName);
-    event.put("payload", payload);
-    PluginResult result = new PluginResult(PluginResult.Status.OK, event.toJSONObject());
-    result.setKeepCallback(true);
-    if (this.callbackContext != null) {
-      this.callbackContext.sendPluginResult(result);
-    }
+    this.send(EventFactory.controlCommand(commandName, payload));
   }
 
   private void setNavigationBarStatus(CallbackContext callbackContext, boolean status) {
