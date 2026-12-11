@@ -45,6 +45,12 @@ tasks.withType<JavaCompile>().configureEach {
     exclude("**/sim/SimOperation.java", "**/sim/SimOperationFactory.java")
 }
 
+// A dependency of the SDK brings an Android 4.0 stub jar. It hides the android.jar of the test setup,
+// so a call to android.util.Log would throw "Stub!" instead of returning a default value.
+configurations.all {
+    exclude(group = "com.google.android", module = "android")
+}
+
 dependencies {
     implementation("com.google.code.gson:gson:2.8.5")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxVersion")
@@ -56,4 +62,6 @@ dependencies {
     compileOnly("org.apache.cordova:framework:$cordovaVersion")
     testImplementation("org.apache.cordova:framework:$cordovaVersion")
     testImplementation("junit:junit:4.13.2")
+    // The real org.json, because the one in android.jar returns default values under isReturnDefaultValues.
+    testImplementation("org.json:json:20231013")
 }
