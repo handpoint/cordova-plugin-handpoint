@@ -12,6 +12,7 @@ fun paxVersion(pattern: String): String =
 val sdkVersion = providers.gradleProperty("sdkVersion").orNull
     ?: paxVersion("""com\.handpoint\.api:sdk:([^'"]+)""")
 val kotlinxVersion = paxVersion("""kotlinx-serialization-json:([^'"]+)""")
+val cordovaVersion = "15.1.0"
 val slf4jVersion = paxVersion("""slf4j-android:([^'"]+)""")
 val privateopsVersion = paxVersion("""com\.handpoint\.api:privateops:([^'"]+)""")
 val applicationproviderVersion = paxVersion("""com\.handpoint\.api:applicationprovider:([^'"]+)""")
@@ -20,7 +21,7 @@ configure<LibraryExtension> {
     namespace = "com.handpoint.cordova.tests"
     compileSdk = 35
     defaultConfig {
-        minSdk = 22
+        minSdk = 24 // the minimum of the Cordova framework library
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -51,8 +52,8 @@ dependencies {
     implementation("com.handpoint.api:sdk:$sdkVersion") { isChanging = true }
     implementation("com.handpoint.api:privateops:$sdkVersion") { isChanging = true }
     implementation("com.handpoint.api:applicationprovider:$sdkVersion") { isChanging = true }
-    // The Cordova classes come from the host app. The stubs stand in for them and are not in the coverage report.
-    compileOnly(project(":cordova-stubs"))
-    testRuntimeOnly(project(":cordova-stubs"))
+    // The host app provides Cordova. The version is the cordova-android of the app (hipos-app, 15.x).
+    compileOnly("org.apache.cordova:framework:$cordovaVersion")
+    testImplementation("org.apache.cordova:framework:$cordovaVersion")
     testImplementation("junit:junit:4.13.2")
 }
