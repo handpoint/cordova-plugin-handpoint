@@ -12,29 +12,56 @@ fun paxVersion(pattern: String): String =
 val sdkVersion = providers.gradleProperty("sdkVersion").orNull
     ?: paxVersion("""com\.handpoint\.api:sdk:([^'"]+)""")
 val kotlinxVersion = paxVersion("""kotlinx-serialization-json:([^'"]+)""")
+val cordovaVersion = "15.1.0"
+val slf4jVersion = paxVersion("""slf4j-android:([^'"]+)""")
+val privateopsVersion = paxVersion("""com\.handpoint\.api:privateops:([^'"]+)""")
+val applicationproviderVersion = paxVersion("""com\.handpoint\.api:applicationprovider:([^'"]+)""")
 
 configure<LibraryExtension> {
     namespace = "com.handpoint.cordova.tests"
     compileSdk = 35
     defaultConfig {
-        minSdk = 22
+        minSdk = 24 // the minimum of the Cordova framework library
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    buildTypes.getByName("debug") {
+        // JaCoCo report: ./gradlew createDebugUnitTestCoverageReport
+        enableUnitTestCoverage = true
+    }
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
     sourceSets.getByName("main") {
-        // Only the classes that do not need Cordova. Add a folder here for each new class of this kind.
-        java.directories.add("../src/android/com/handpoint/cordova/json")
+        // All the Java code of the plugin, so that the coverage report counts every class.
+        java.directories.add("../src/android")
     }
+}
+
+// plugin.xml does not list these two files, so the plugin never ships them. They do not compile.
+tasks.withType<JavaCompile>().configureEach {
+    exclude("**/sim/SimOperation.java", "**/sim/SimOperationFactory.java")
+}
+
+// A dependency of the SDK brings an Android 4.0 stub jar. It hides the android.jar of the test setup,
+// so a call to android.util.Log would throw "Stub!" instead of returning a default value.
+configurations.all {
+    exclude(group = "com.google.android", module = "android")
 }
 
 dependencies {
     implementation("com.google.code.gson:gson:2.8.5")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxVersion")
+    implementation("org.slf4j:slf4j-android:$slf4jVersion")
     implementation("com.handpoint.api:sdk:$sdkVersion") { isChanging = true }
+    implementation("com.handpoint.api:privateops:$sdkVersion") { isChanging = true }
+    implementation("com.handpoint.api:applicationprovider:$sdkVersion") { isChanging = true }
+    // The host app provides Cordova. The version is the cordova-android of the app (hipos-app, 15.x).
+    compileOnly("org.apache.cordova:framework:$cordovaVersion")
+    testImplementation("org.apache.cordova:framework:$cordovaVersion")
     testImplementation("junit:junit:4.13.2")
+    // The real org.json, because the one in android.jar returns default values under isReturnDefaultValues.
+    testImplementation("org.json:json:20231013")
 }
