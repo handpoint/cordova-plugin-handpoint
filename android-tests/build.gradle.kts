@@ -51,6 +51,15 @@ configurations.all {
     exclude(group = "com.google.android", module = "android")
 }
 
+// Gson reads the Device class with reflection, and that class holds a Charset. Android allows this.
+// A JDK 17 test process needs these openings.
+tasks.withType<Test>().configureEach {
+    jvmArgs(
+        "--add-opens=java.base/java.nio.charset=ALL-UNNAMED",
+        "--add-opens=java.base/sun.nio.cs=ALL-UNNAMED",
+    )
+}
+
 dependencies {
     implementation("com.google.code.gson:gson:2.8.5")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxVersion")

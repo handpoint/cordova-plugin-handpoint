@@ -66,6 +66,8 @@
       target-dir="src/com/handpoint/cordova/json" />
     <source-file src="src/android/com/handpoint/cordova/SDKEvent.java"
       target-dir="src/com/handpoint/cordova" />
+    <source-file src="src/android/com/handpoint/cordova/EventFactory.java"
+      target-dir="src/com/handpoint/cordova" />
     <source-file src="src/android/com/handpoint/cordova/GsonPaymentScenarioAdapter.java"
       target-dir="src/com/handpoint/cordova" />
     <source-file src="src/android/com/handpoint/cordova/GsonTenderTypeAdapter.java"
