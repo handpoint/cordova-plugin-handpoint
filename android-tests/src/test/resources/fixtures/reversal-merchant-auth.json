@@ -1,0 +1,1 @@
+{"customerReference":"ref-1","merchantAuth":[{"acquirer":"PostBridge","mid":"12345678","tid":"T1"},{"acquirer":"TNS","mid":"654987321","tid":"T2"},{"acquirer":"ViscusDummy","mid":"85214","tid":"T3"}]}
