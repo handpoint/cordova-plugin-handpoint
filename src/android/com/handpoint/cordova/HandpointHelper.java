@@ -49,6 +49,7 @@ import com.handpoint.api.shared.dependantoperations.DependantOperationAmount;
 
 
 import com.google.gson.Gson;
+import com.handpoint.cordova.json.SdkJson;
 
 import org.apache.cordova.CallbackContext;
 import org.apache.cordova.PluginResult;
@@ -70,10 +71,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
     Events.ScreenBrightnessEvent, Events.SecurityPolicyEvent, Events.TransactionResultEnricher, Events.DependantOperationEvent {
 
   private static final String TAG = HandpointHelper.class.getSimpleName();
-  // JSON<->object conversions for options/report-config model classes and CardBrands lists.
-  // paymentsdk dropped its Java-callable ConverterUtil.getModelObjectFromJSON/convertToJSON in
-  // favor of Kotlin reified fromJson/toJson (not callable from Java); Gson is already a plugin
-  // dependency (see SDKEvent/Gson*Adapter) so it replaces them here without a new dependency.
+  // Only for the CardBrands list. Options are read with SdkJson, which uses the SDK JSON format.
   private static final Gson GSON = new Gson();
   private final String SET_KIOSK_MODE_COMMAND = "setKioskMode";
   private final String SET_LOCALE_COMMAND = "setLocale";
@@ -173,7 +171,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void sale(CallbackContext callbackContext, JSONObject params) throws Throwable {
     try {
       boolean tokenize = params.optString("tokenize", "false").equalsIgnoreCase("true");
-      SaleOptions options = this.getOptions(params, SaleOptions.class);
+      SaleOptions options = this.getSdkOptions(params, SaleOptions.class);
       BigInteger amount = new BigInteger(params.getString("amount"));
       Currency currency = Currency.parse(params.getInt("currency"));
       this.currentOperationState = new OperationState(Operations.sale, amount, currency, options);
@@ -201,9 +199,9 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
 
       boolean cardPresent = params.optString("cardPresent", "false").equalsIgnoreCase("true");
       if (cardPresent) {
-        options = new SaleReversalOptions(cardPresent, this.getOptions(params, MerchantAuthOptions.class));
+        options = new SaleReversalOptions(cardPresent, this.getSdkOptions(params, MerchantAuthOptions.class));
       } else {
-        options = new SaleReversalOptions(this.getOptions(params, MerchantAuthOptions.class));
+        options = new SaleReversalOptions(this.getSdkOptions(params, MerchantAuthOptions.class));
       }
       
       if (options != null) {
@@ -227,7 +225,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void refund(CallbackContext callbackContext, JSONObject params) throws Throwable {
     try {
       OperationStartResult result;
-      RefundOptions options = this.getOptions(params, RefundOptions.class);
+      RefundOptions options = this.getSdkOptions(params, RefundOptions.class);
       String originalTxnid = params.getString("originalTransactionID");
       if (options != null) {
         if (originalTxnid != null && !originalTxnid.isEmpty()) {
@@ -260,7 +258,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void automaticRefund(CallbackContext callbackContext, JSONObject params) throws Throwable {
     try {
       OperationStartResult result;
-      MoToOptions options = this.getOptions(params, MoToOptions.class);
+      MoToOptions options = this.getSdkOptions(params, MoToOptions.class);
       String originalTxnid = params.getString("originalTransactionID");
       if (options != null) {
         result = this.api.automaticRefund(new BigInteger(params.getString("amount")),
@@ -283,7 +281,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void refundReversal(CallbackContext callbackContext, JSONObject params) throws Throwable {
     try {
       OperationStartResult result;
-      RefundReversalOptions options = new RefundReversalOptions(this.getOptions(params, MerchantAuthOptions.class));
+      RefundReversalOptions options = new RefundReversalOptions(this.getSdkOptions(params, MerchantAuthOptions.class));
       if (options != null) {
         result = this.api.refundReversal(new BigInteger(params.getString("amount")),
             Currency.parse(params.getInt("currency")), params.getString("originalTransactionID"), options);
@@ -305,7 +303,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void tokenizeCard(CallbackContext callbackContext, JSONObject params) throws Throwable {
     try {
       OperationStartResult result;
-      Options options = this.getOptions(params, Options.class);
+      Options options = this.getSdkOptions(params, Options.class);
       if (options != null) {
         result = this.api.tokenizeCard(options);
       } else {
@@ -326,7 +324,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void motoSale(CallbackContext callbackContext, JSONObject params) throws Throwable {
     try {
       OperationStartResult result;
-      MoToOptions options = this.getOptions(params, MoToOptions.class);
+      MoToOptions options = this.getSdkOptions(params, MoToOptions.class);
       if (options != null) {
         result = this.api.motoSale(new BigInteger(params.getString("amount")),
             Currency.parse(params.getInt("currency")),
@@ -349,7 +347,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
   public void motoRefund(CallbackContext callbackContext, JSONObject params) throws Throwable {
     try {
       OperationStartResult result;
-      MoToOptions options = this.getOptions(params, MoToOptions.class);
+      MoToOptions options = this.getSdkOptions(params, MoToOptions.class);
       String originalTxnid = params.getString("originalTransactionID");
       boolean hasAmount = params.has("amount");
       // will always bring the originalTransactionID
@@ -391,7 +389,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
       BigInteger amount = new BigInteger(params.getString("amount"));
       Currency currency = Currency.parse(params.getInt("currency"));
 
-      MoToOptions options = this.getOptions(params, MoToOptions.class);
+      MoToOptions options = this.getSdkOptions(params, MoToOptions.class);
 
       if (options != null) {
         result = this.api.motoPreauthorization(amount, currency, options);
@@ -415,7 +413,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
       OperationStartResult result;
       BigInteger amount = new BigInteger(params.getString("amount"));
       Currency currency = Currency.parse(params.getInt("currency"));
-      MerchantAuthOptions options = this.getOptions(params, MerchantAuthOptions.class);
+      MerchantAuthOptions options = this.getSdkOptions(params, MerchantAuthOptions.class);
 
       if (options != null) {
         result = this.api.preAuthorization(amount, currency, options);
@@ -437,7 +435,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
     try {
       OperationStartResult result;
       String originalTransactionID = params.getString("originalTransactionID");
-      Options options = this.getOptions(params, Options.class);
+      Options options = this.getSdkOptions(params, Options.class);
 
       if (options != null) {
         result = this.api.preAuthorizationReversal(originalTransactionID, options);
@@ -462,7 +460,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
       Currency currency = Currency.parse(params.getInt("currency"));
       BigInteger tipAmount = params.has("tipAmount") ? new BigInteger(params.getString("tipAmount")) : null;
       String originalTransactionID = params.getString("originalTransactionID");
-      Options options = this.getOptions(params, Options.class);
+      Options options = this.getSdkOptions(params, Options.class);
 
       if (options != null) {
         result = this.api.preAuthorizationIncrease(amount, currency, originalTransactionID, options);
@@ -487,7 +485,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
       Currency currency = Currency.parse(params.getInt("currency"));
       BigInteger tipAmount = params.has("tipAmount") ? new BigInteger(params.getString("tipAmount")) : null;
       String originalTransactionID = params.getString("originalTransactionID");
-      Options options = this.getOptions(params, Options.class);
+      Options options = this.getSdkOptions(params, Options.class);
 
       if (options != null) {
         result = this.api.preAuthorizationCapture(amount, currency, originalTransactionID, options);
@@ -515,11 +513,11 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
         if (currentOperationState != null) {
           switch (currentOperationState.type) {
             case sale:
-              SaleOptions saleOptions = this.getOptions(params, SaleOptions.class);
+              SaleOptions saleOptions = this.getSdkOptions(params, SaleOptions.class);
               operation = new OperationDto.Sale(amount, currency, saleOptions);
               break;
             case refund:
-              RefundOptions refundOptions = this.getOptions(params, RefundOptions.class);
+              RefundOptions refundOptions = this.getSdkOptions(params, RefundOptions.class);
               operation = new OperationDto.Refund(amount, currency, currentOperationState.originalTransactionId,
                   (RefundOptions) refundOptions);
               break;
@@ -530,7 +528,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
           // For cloud operations we only receive the cardTokenized with sale operations
           // currentOperationState is null because sale() or refund method() are not executed previously
           this.logger.info("[resumeTokenizedOperation] cloud operation; params:" + params.toString());
-          SaleOptions saleOptions = this.getOptions(params, SaleOptions.class);
+          SaleOptions saleOptions = this.getSdkOptions(params, SaleOptions.class);
           operation = new OperationDto.Sale(amount, currency, saleOptions);
         }
         if (operation != null) {
@@ -704,7 +702,7 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
 
   public void getTransactionsReport(CallbackContext callbackContext, JSONObject params) throws Throwable {
     try {
-      ReportConfiguration config = this.getOptions(params, ReportConfiguration.class);
+      ReportConfiguration config = this.getSdkOptions(params, ReportConfiguration.class);
       config.setCurrency(Currency.parse(params.getInt("currency")));
       this.api.getTransactionsReport(config);
       callbackContext.success("ok");
@@ -1088,14 +1086,16 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
     }
   }
 
-  protected <T> T getOptions(JSONObject params, Class<T> tClass) throws JSONException {
-    JSONObject object = null;
-    if (params.has("options") && params.get("options") instanceof JSONObject) {
-      object = (JSONObject) params.get("options");
-    } else {
-      object = new JSONObject();
+  // Reads the options with the format of the SDK (see SdkJson). Options that the SDK cannot read give a
+  // JSONException, so that the operation does not start without them. The log has no option values.
+  protected <T> T getSdkOptions(JSONObject params, Class<T> tClass) throws JSONException {
+    JSONObject options = params.optJSONObject("options");
+    try {
+      return SdkJson.fromJson(options == null ? "{}" : options.toString(), tClass);
+    } catch (SdkJson.InvalidOptionsException e) {
+      this.logger.severe("[getSdkOptions] " + e.getMessage());
+      throw new JSONException(e.getMessage());
     }
-    return GSON.fromJson(object.toString(), tClass);
   }
 
   protected static Map<String, String> jsonToMap(JSONObject json) throws JSONException {
