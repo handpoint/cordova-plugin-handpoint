@@ -12,9 +12,7 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
-            url = uri("http://nexus.handpoint.ninja:8081/repository/maven-public/")
-            // The Nexus of Handpoint has no HTTPS address yet. src/android/pax.gradle uses the same address.
-            isAllowInsecureProtocol = true
+            url = uri("https://nexus-https.handpoint.ninja/repository/maven-public/")
             // The same property names as src/android/pax.gradle.
             credentials {
                 username = providers.gradleProperty("MAVEN_USER").orNull
