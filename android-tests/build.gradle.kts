@@ -4,8 +4,14 @@ plugins {
     id("com.android.library") version "9.2.1"
 }
 
-// Same SDK build as src/android/pax.gradle. Keep both in step.
-val sdkVersion = "7.1016.0-RC.18-SNAPSHOT"
+// The versions come from src/android/pax.gradle, so that the tests run against what the plugin ships.
+// Use -PsdkVersion=<version> to test another SDK build, for example if the pinned build is not on Nexus.
+val paxGradle = file("../src/android/pax.gradle").readText()
+fun paxVersion(pattern: String): String =
+    Regex(pattern).find(paxGradle)?.groupValues?.get(1) ?: error("pax.gradle has no match for $pattern")
+val sdkVersion = providers.gradleProperty("sdkVersion").orNull
+    ?: paxVersion("""com\.handpoint\.api:sdk:([^'"]+)""")
+val kotlinxVersion = paxVersion("""kotlinx-serialization-json:([^'"]+)""")
 
 configure<LibraryExtension> {
     namespace = "com.handpoint.cordova.tests"
@@ -28,7 +34,7 @@ configure<LibraryExtension> {
 
 dependencies {
     implementation("com.google.code.gson:gson:2.8.5")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxVersion")
     implementation("com.handpoint.api:sdk:$sdkVersion") { isChanging = true }
     testImplementation("junit:junit:4.13.2")
 }

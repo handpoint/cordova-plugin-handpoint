@@ -4,14 +4,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import com.google.gson.Gson;
 import com.handpoint.api.shared.TipConfiguration;
 import com.handpoint.api.shared.options.RefundOptions;
 import com.handpoint.api.shared.options.SaleOptions;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.junit.Test;
 
@@ -22,12 +22,7 @@ import org.junit.Test;
 public class SdkJsonTest {
 
   private static String fixture(String name) throws IOException {
-    try (InputStream in = SdkJsonTest.class.getResourceAsStream("/fixtures/" + name)) {
-      assertNotNull("missing fixture " + name, in);
-      byte[] bytes = new byte[in.available()];
-      int read = in.read(bytes);
-      return new String(bytes, 0, read, StandardCharsets.UTF_8);
-    }
+    return Fixtures.read(name);
   }
 
   @Test
@@ -90,12 +85,54 @@ public class SdkJsonTest {
   }
 
   @Test
-  public void invalidJsonGivesNull() {
-    assertNull(SdkJson.fromJson("not json", SaleOptions.class));
+  public void plainGsonLosesTheTipFlagsThatSdkJsonKeeps() throws IOException {
+    String json = fixture("sale-tip-flags-off.json");
+
+    SaleOptions withGson = new Gson().fromJson(json, SaleOptions.class);
+    SaleOptions withSdkJson = SdkJson.fromJson(json, SaleOptions.class);
+
+    assertTrue("Gson keeps the default", withGson.getTipConfiguration().isEnterAmountEnabled());
+    assertFalse(withSdkJson.getTipConfiguration().isEnterAmountEnabled());
   }
 
   @Test
-  public void classWithoutSdkSerializerIsReadWithGson() {
+  public void textThatIsNotJsonIsRejected() {
+    assertThrows(SdkJson.InvalidOptionsException.class, () -> SdkJson.fromJson("not json", SaleOptions.class));
+  }
+
+  @Test
+  public void tipFlagWithTheWrongTypeIsRejected() {
+    String json = "{\"tipConfiguration\":{\"enterAmountEnabled\":\"no\"}}";
+
+    assertThrows(SdkJson.InvalidOptionsException.class, () -> SdkJson.fromJson(json, SaleOptions.class));
+  }
+
+  @Test
+  public void booleanWrittenAsNumberIsRejected() {
+    assertThrows(SdkJson.InvalidOptionsException.class,
+        () -> SdkJson.fromJson("{\"checkDuplicates\":1}", SaleOptions.class));
+  }
+
+  @Test
+  public void unknownAcquirerIsRejected() {
+    String json = "{\"merchantAuth\":[{\"acquirer\":\"NoSuchAcquirer\",\"mid\":\"1\",\"tid\":\"2\"}]}";
+
+    assertThrows(SdkJson.InvalidOptionsException.class, () -> SdkJson.fromJson(json, SaleOptions.class));
+  }
+
+  @Test
+  public void unknownMoToChannelIsRejected() {
+    assertThrows(SdkJson.InvalidOptionsException.class,
+        () -> SdkJson.fromJson("{\"channel\":\"NO\"}", com.handpoint.api.shared.options.MoToOptions.class));
+  }
+
+  @Test
+  public void invalidOptionsOfAClassWithoutSdkSerializerAreRejected() {
+    assertThrows(SdkJson.InvalidOptionsException.class, () -> SdkJson.fromJson("not json", RefundOptions.class));
+  }
+
+  @Test
+  public void refundOptionsKeepTheirValues() {
     RefundOptions options = SdkJson.fromJson("{\"checkDuplicates\":false}", RefundOptions.class);
 
     assertNotNull(options);

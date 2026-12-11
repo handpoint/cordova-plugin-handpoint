@@ -3,7 +3,7 @@ package com.handpoint.cordova.json;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import com.handpoint.api.shared.ReportConfiguration;
@@ -15,8 +15,6 @@ import com.handpoint.api.shared.options.Options;
 import com.handpoint.api.shared.options.RefundOptions;
 import com.handpoint.api.shared.options.SaleOptions;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import org.junit.Test;
 
@@ -24,12 +22,7 @@ import org.junit.Test;
 public class SdkJsonOperationsTest {
 
   private static String fixture(String name) throws IOException {
-    try (InputStream in = SdkJsonOperationsTest.class.getResourceAsStream("/fixtures/" + name)) {
-      assertNotNull("missing fixture " + name, in);
-      byte[] bytes = new byte[in.available()];
-      int read = in.read(bytes);
-      return new String(bytes, 0, read, StandardCharsets.UTF_8);
-    }
+    return Fixtures.read(name);
   }
 
   private static void assertCredentials(java.util.List<Credential> credentials) {
@@ -106,9 +99,17 @@ public class SdkJsonOperationsTest {
   }
 
   @Test
-  public void invalidJsonGivesNullForEveryKindOfClass() {
-    assertNull(SdkJson.fromJson("not json", MerchantAuthOptions.class));
-    assertNull(SdkJson.fromJson("not json", RefundOptions.class));
-    assertNull(SdkJson.fromJson("not json", ReportConfiguration.class));
+  public void emptyObjectGivesTheSdkDefaultsForEveryClass() {
+    assertFalse(SdkJson.fromJson("{}", MoToOptions.class).getCheckDuplicates());
+    assertFalse(SdkJson.fromJson("{}", MoToOptions.class).getTokenize());
+    assertEquals("", SdkJson.fromJson("{}", Options.class).getCustomerReference());
+    assertEquals(0, SdkJson.fromJson("{}", MerchantAuthOptions.class).getMerchantAuth().size());
+    assertNotNull(SdkJson.fromJson("{}", ReportConfiguration.class));
+  }
+
+  @Test
+  public void invalidJsonIsRejectedForEveryKindOfClass() {
+    assertThrows(SdkJson.InvalidOptionsException.class, () -> SdkJson.fromJson("not json", MerchantAuthOptions.class));
+    assertThrows(SdkJson.InvalidOptionsException.class, () -> SdkJson.fromJson("not json", ReportConfiguration.class));
   }
 }
