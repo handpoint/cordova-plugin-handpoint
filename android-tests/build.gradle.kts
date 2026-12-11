@@ -5,7 +5,7 @@ plugins {
 }
 
 // Same SDK build as src/android/pax.gradle. Keep both in step.
-val sdkVersion = "7.1015.0-RC.112-SNAPSHOT"
+val sdkVersion = "7.1016.0-RC.18-SNAPSHOT"
 
 configure<LibraryExtension> {
     namespace = "com.handpoint.cordova.tests"
