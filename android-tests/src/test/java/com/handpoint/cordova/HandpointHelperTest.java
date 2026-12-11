@@ -51,25 +51,6 @@ public class HandpointHelperTest {
       "{\"checkDuplicates\":true,\"tipConfiguration\":{\"headerName\":\"Tip Menu\",\"tipPercentages\":[18,20,23],"
           + "\"enterAmountEnabled\":false,\"skipEnabled\":true}}";
 
-  /** Keeps each reply of the helper. */
-  private static final class RecordingCallbackContext extends CallbackContext {
-    final List<PluginResult> results = new ArrayList<>();
-
-    RecordingCallbackContext() {
-      super("test-callback", null);
-    }
-
-    @Override
-    public void sendPluginResult(PluginResult pluginResult) {
-      results.add(pluginResult);
-    }
-
-    PluginResult only() {
-      assertEquals(1, results.size());
-      return results.get(0);
-    }
-  }
-
   /** Records the call. The fields are transient, so Gson does not write them when the helper builds the event. */
   private static final class RecordingResume implements ResumeCallback {
     transient OperationDto resumed;
@@ -132,15 +113,11 @@ public class HandpointHelperTest {
   }
 
   private void assertSuccess(String message) {
-    PluginResult result = reply.only();
-    assertEquals(PluginResult.Status.OK.ordinal(), result.getStatus());
-    assertEquals("\"" + message + "\"", result.getMessage());
+    reply.assertSuccess(message);
   }
 
   private void assertError(String message) {
-    PluginResult result = reply.only();
-    assertEquals(PluginResult.Status.ERROR.ordinal(), result.getStatus());
-    assertEquals("\"" + message + "\"", result.getMessage());
+    reply.assertError(message);
   }
 
   @Test
