@@ -1086,19 +1086,16 @@ public class HandpointHelper implements Events.PosRequired, Events.Status, Event
     }
   }
 
-  // Reads the options with the format of the SDK (see SdkJson). An invalid JSON gives null.
+  // Reads the options with the format of the SDK (see SdkJson). Options that the SDK cannot read give a
+  // JSONException, so that the operation does not start without them. The log has no option values.
   protected <T> T getSdkOptions(JSONObject params, Class<T> tClass) throws JSONException {
-    return SdkJson.fromJson(optionsJson(params), tClass);
-  }
-
-  private String optionsJson(JSONObject params) throws JSONException {
-    JSONObject object = null;
-    if (params.has("options") && params.get("options") instanceof JSONObject) {
-      object = (JSONObject) params.get("options");
-    } else {
-      object = new JSONObject();
+    JSONObject options = params.optJSONObject("options");
+    try {
+      return SdkJson.fromJson(options == null ? "{}" : options.toString(), tClass);
+    } catch (SdkJson.InvalidOptionsException e) {
+      this.logger.severe("[getSdkOptions] " + e.getMessage());
+      throw new JSONException(e.getMessage());
     }
-    return object.toString();
   }
 
   protected static Map<String, String> jsonToMap(JSONObject json) throws JSONException {
