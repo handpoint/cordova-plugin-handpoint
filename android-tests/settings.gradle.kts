@@ -27,3 +27,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "android-tests"
+
+// Test-only stand-ins for the Cordova classes. See cordova-stubs/build.gradle.kts.
+include(":cordova-stubs")

@@ -12,6 +12,9 @@ fun paxVersion(pattern: String): String =
 val sdkVersion = providers.gradleProperty("sdkVersion").orNull
     ?: paxVersion("""com\.handpoint\.api:sdk:([^'"]+)""")
 val kotlinxVersion = paxVersion("""kotlinx-serialization-json:([^'"]+)""")
+val slf4jVersion = paxVersion("""slf4j-android:([^'"]+)""")
+val privateopsVersion = paxVersion("""com\.handpoint\.api:privateops:([^'"]+)""")
+val applicationproviderVersion = paxVersion("""com\.handpoint\.api:applicationprovider:([^'"]+)""")
 
 configure<LibraryExtension> {
     namespace = "com.handpoint.cordova.tests"
@@ -23,18 +26,33 @@ configure<LibraryExtension> {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    buildTypes.getByName("debug") {
+        // JaCoCo report: ./gradlew createDebugUnitTestCoverageReport
+        enableUnitTestCoverage = true
+    }
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
     sourceSets.getByName("main") {
-        // Only the classes that do not need Cordova. Add a folder here for each new class of this kind.
-        java.directories.add("../src/android/com/handpoint/cordova/json")
+        // All the Java code of the plugin, so that the coverage report counts every class.
+        java.directories.add("../src/android")
     }
+}
+
+// plugin.xml does not list these two files, so the plugin never ships them. They do not compile.
+tasks.withType<JavaCompile>().configureEach {
+    exclude("**/sim/SimOperation.java", "**/sim/SimOperationFactory.java")
 }
 
 dependencies {
     implementation("com.google.code.gson:gson:2.8.5")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxVersion")
+    implementation("org.slf4j:slf4j-android:$slf4jVersion")
     implementation("com.handpoint.api:sdk:$sdkVersion") { isChanging = true }
+    implementation("com.handpoint.api:privateops:$sdkVersion") { isChanging = true }
+    implementation("com.handpoint.api:applicationprovider:$sdkVersion") { isChanging = true }
+    // The Cordova classes come from the host app. The stubs stand in for them and are not in the coverage report.
+    compileOnly(project(":cordova-stubs"))
+    testRuntimeOnly(project(":cordova-stubs"))
     testImplementation("junit:junit:4.13.2")
 }
