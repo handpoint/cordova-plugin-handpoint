@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   android-tests:
@@ -15,6 +16,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # SonarCloud needs the full history to find the new code of a pull request.
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -31,10 +35,59 @@ jobs:
             exit 1
           fi
 
-      - name: Run the plugin unit tests
+      - name: Run the plugin unit tests and measure the coverage
         working-directory: android-tests
         env:
           # Gradle reads these as the Gradle properties MAVEN_USER and MAVEN_PASSWORD.
           ORG_GRADLE_PROJECT_MAVEN_USER: ${{ secrets.MAVEN_USER }}
           ORG_GRADLE_PROJECT_MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
-        run: ./gradlew --console=plain testDebugUnitTest
+        run: ./gradlew --console=plain testDebugUnitTest createDebugUnitTestCoverageReport
+
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-coverage-report
+          path: android-tests/build/reports/coverage/test/debug
+          if-no-files-found: warn
+
+      # Node 22 expands the glob in the test script. The tests have no dependency, so there is no install step.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Create the JavaScript coverage report
+        run: npm run test:coverage
+
+      - name: Check the SonarCloud login
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::The repository secret SONAR_TOKEN is missing."
+            exit 1
+          fi
+
+      # The SonarCloud quality gate decides on the coverage of the new code, as in hipos-api and hipos-app.
+      - name: SonarCloud scan
+        uses: handpoint/handpoint-gha/libs/tests/sonarcloud_scan@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          sonar_token: ${{ secrets.SONAR_TOKEN }}
+          sonar_args: >
+            -Dsonar.scanner.skipNodeProvisioning=true
+
+  javascript-tests:
+    name: javascript-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 22 expands the glob in the test script. The tests have no dependency, so there is no install step.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run the JavaScript tests
+        run: npm test
