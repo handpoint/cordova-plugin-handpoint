@@ -69,12 +69,14 @@ jobs:
           fi
 
       # The SonarCloud quality gate decides on the coverage of the new code, as in hipos-api and hipos-app.
+      # The action is called directly. This repository is public, so it cannot use an action from a private repository.
       - name: SonarCloud scan
-        uses: handpoint/handpoint-gha/libs/tests/sonarcloud_scan@main
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          sonar_token: ${{ secrets.SONAR_TOKEN }}
-          sonar_args: >
+          args: >
             -Dsonar.scanner.skipNodeProvisioning=true
 
   javascript-tests:
