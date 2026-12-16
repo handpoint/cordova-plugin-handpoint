@@ -46,34 +46,41 @@ public class EventFactoryTest {
   public static class FakeResumeCallback implements ResumeCallback {
     @Override
     public void resume(OperationDto operation) {
+      // Not used by the tests.
     }
 
     @Override
     public void finishWithoutCardOperation() {
+      // Not used by the tests.
     }
 
     @Override
     public void cancel() {
+      // Not used by the tests.
     }
   }
 
   public static class FakeResumeDependantOperation implements ResumeDependantOperation {
     @Override
     public void executeDependantOperation(DependantOperationDTO operation) {
+      // Not used by the tests.
     }
 
     @Override
     public void finishWithoutCardOperation() {
+      // Not used by the tests.
     }
 
     @Override
     public void cancel() {
+      // Not used by the tests.
     }
   }
 
   public static class FakeCustomDataCallback implements CustomDataCallback {
     @Override
     public void resume(com.handpoint.api.shared.CustomData customData) {
+      // Not used by the tests.
     }
   }
 

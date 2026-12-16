@@ -31,14 +31,17 @@ import java.util.List;
 public final class EventFactory {
 
   private static final Gson GSON = new Gson();
+  private static final String TRANSACTION_RESULT = "transactionResult";
+  private static final String DEVICE = "device";
+  private static final String MESSAGE = "message";
 
   private EventFactory() {
   }
 
   public static SDKEvent endOfTransaction(TransactionResult transactionResult, Device device) {
     SDKEvent event = new SDKEvent("endOfTransaction");
-    event.put("transactionResult", transactionResult);
-    event.put("device", device);
+    event.put(TRANSACTION_RESULT, transactionResult);
+    event.put(DEVICE, device);
     return event;
   }
 
@@ -51,7 +54,7 @@ public final class EventFactory {
   public static SDKEvent signatureRequired(SignatureRequest signatureRequest, Device device) {
     SDKEvent event = new SDKEvent("signatureRequired");
     event.put("merchantReceipt", signatureRequest.getMerchantReceipt());
-    event.put("device", device);
+    event.put(DEVICE, device);
     return event;
   }
 
@@ -82,35 +85,35 @@ public final class EventFactory {
   public static SDKEvent connectionStatusChanged(ConnectionStatus status, Device device) {
     SDKEvent event = new SDKEvent("connectionStatusChanged");
     event.put("status", status);
-    event.put("device", device);
+    event.put(DEVICE, device);
     return event;
   }
 
   public static SDKEvent networkStatusChanged(NetworkStatus networkStatus, Device device) {
     SDKEvent event = new SDKEvent("networkStatusChanged");
     event.put("networkStatus", networkStatus);
-    event.put("device", device);
+    event.put(DEVICE, device);
     return event;
   }
 
   public static SDKEvent currentTransactionStatus(StatusInfo info, Device device) {
     SDKEvent event = new SDKEvent("currentTransactionStatus");
     event.put("info", info);
-    event.put("device", device);
+    event.put(DEVICE, device);
     return event;
   }
 
   public static SDKEvent deviceLogsReady(String logs, Device device) {
     SDKEvent event = new SDKEvent("deviceLogsReady");
     event.put("logs", logs);
-    event.put("device", device);
+    event.put(DEVICE, device);
     return event;
   }
 
   public static SDKEvent onMessageLogged(LogLevel level, String message) {
     SDKEvent event = new SDKEvent("onMessageLogged");
     event.put("level", level);
-    event.put("message", message);
+    event.put(MESSAGE, message);
     return event;
   }
 
@@ -132,8 +135,8 @@ public final class EventFactory {
 
   public static SDKEvent transactionResultReady(TransactionResult transactionResult, Device device) {
     SDKEvent event = new SDKEvent("transactionResultReady");
-    event.put("transactionResult", transactionResult);
-    event.put("device", device);
+    event.put(TRANSACTION_RESULT, transactionResult);
+    event.put(DEVICE, device);
     return event;
   }
 
@@ -162,7 +165,7 @@ public final class EventFactory {
 
   public static SDKEvent showMessage(String message, boolean dismissible, int duration) {
     SDKEvent event = new SDKEvent("showMessage");
-    event.put("message", message);
+    event.put(MESSAGE, message);
     event.put("dismissible", Boolean.toString(dismissible));
     event.put("duration", String.valueOf(duration));
     return event;
@@ -170,7 +173,7 @@ public final class EventFactory {
 
   public static SDKEvent hideMessage(String message) {
     SDKEvent event = new SDKEvent("hideMessage");
-    event.put("message", message);
+    event.put(MESSAGE, message);
     return event;
   }
 
@@ -188,8 +191,7 @@ public final class EventFactory {
   }
 
   public static SDKEvent printSuccess() {
-    SDKEvent event = new SDKEvent("printSuccess");
-    return event;
+    return new SDKEvent("printSuccess");
   }
 
   public static SDKEvent reportResult(String report) {
@@ -230,7 +232,7 @@ public final class EventFactory {
 
   public static SDKEvent enrich(TransactionResult transactionResult) {
     SDKEvent event = new SDKEvent("enrich");
-    event.put("transactionResult", transactionResult);
+    event.put(TRANSACTION_RESULT, transactionResult);
     return event;
   }
 

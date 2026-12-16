@@ -63,6 +63,7 @@ public class HandpointHelperTest {
 
     @Override
     public void finishWithoutCardOperation() {
+      // Not used by the tests.
     }
 
     @Override
@@ -81,10 +82,12 @@ public class HandpointHelperTest {
 
     @Override
     public void finishWithoutCardOperation() {
+      // Not used by the tests.
     }
 
     @Override
     public void cancel() {
+      // Not used by the tests.
     }
   }
 
