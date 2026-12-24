@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
-            url = uri("https://nexus-https.handpoint.ninja/repository/maven-public/")
+            url = uri("https://nexus.handpoint.ninja/repository/maven-public/")
             // The same property names as src/android/pax.gradle.
             credentials {
                 username = providers.gradleProperty("MAVEN_USER").orNull
