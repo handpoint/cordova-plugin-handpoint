@@ -4,16 +4,14 @@ repositories{
       username getCredentialsMavenUsername()
       password getCredentialsMavenPassword()
     }
-    url = "http://nexus.handpoint.ninja:8081/repository/maven-public/"
-    allowInsecureProtocol = true
+    url = "https://nexus.handpoint.ninja/repository/maven-public/"
   }
   maven {
     credentials {
       username getCredentialsMavenUsername()
       password getCredentialsMavenPassword()
     }
-    url = "http://nexus.handpoint.ninja:8081/repository/maven-releases/"
-    allowInsecureProtocol = true
+    url = "https://nexus.handpoint.ninja/repository/maven-releases/"
   }
 }
 
